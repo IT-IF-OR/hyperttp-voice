@@ -29,6 +29,26 @@ describe("Discord RTP-size AES-256-GCM", () => {
     expect(next.readUInt32BE(4)).toBe(944);
     expect(next.readUInt32BE(next.length - 4)).toBe(8);
   });
+  it.each([0, 3, 240, 1275])(
+    "preserves encrypted bytes and ownership for %i-byte payloads",
+    (size) => {
+      const sender = new RtpSender(123, key, { sequence: 7, timestamp: 960, nonce: 10 });
+      try {
+        const opus = Buffer.alloc(size, 0x5a);
+        const header = Buffer.from("80780007000003c00000007b", "hex");
+        const raw = Buffer.concat([header, opus]);
+        const packet = sender.packet(opus);
+        expect(packet).toEqual(encryptRtp(raw, key, 10));
+        expect(decryptRtp(packet, key)).toEqual(raw);
+        const saved = Buffer.from(packet);
+        opus.fill(0);
+        sender.packet(opus);
+        expect(packet).toEqual(saved);
+      } finally {
+        sender.destroy();
+      }
+    },
+  );
   it("authenticates headers, ciphertext, tags and nonce", () => {
     const packet = new RtpSender(2, key).packet(Buffer.from("opus"));
     expect(decryptRtp(packet, key).subarray(12).toString()).toBe("opus");

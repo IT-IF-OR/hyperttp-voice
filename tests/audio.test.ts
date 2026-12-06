@@ -35,6 +35,27 @@ describe("PCM framing", () => {
     expect(await collect(framePcm(chunks()))).toEqual([]);
   });
 
+  it("keeps aligned frames independent of reused input and pads every tail byte", async () => {
+    for (const channels of [1, 2] as const) {
+      const size = 960 * channels * 2;
+      const input = Buffer.alloc(size, 0x7f);
+      const frames = framePcm(chunks(input, input, Buffer.alloc(channels * 2, 0x42)), {
+        channels,
+      });
+      const first = (await frames.next()).value!;
+      input.fill(0x33);
+      const second = (await frames.next()).value!;
+      const tail = (await frames.next()).value!;
+      expect(first).toEqual(Buffer.alloc(size, 0x7f));
+      expect(second).toEqual(Buffer.alloc(size, 0x33));
+      expect(tail.subarray(0, channels * 2)).toEqual(Buffer.alloc(channels * 2, 0x42));
+      expect(tail.subarray(channels * 2)).toEqual(Buffer.alloc(size - channels * 2));
+      second.fill(0);
+      expect(first).toEqual(Buffer.alloc(size, 0x7f));
+      expect((await frames.next()).done).toBe(true);
+    }
+  });
+
   it("accepts Web and Node streams", async () => {
     const web = new ReadableStream<Uint8Array>({
       start(controller) {

@@ -17,7 +17,7 @@ npm run typecheck
 npm test
 ```
 
-Пакет ESM, `engines.node >=26`. Проверены **Linux x64, Node.js 26.12.0 и Bun 1.4.3**: native Opus/DAVE и локальные тесты. Другие платформы не проверены. Реальная Discord-сессия и слышимость требуют отдельной opt-in проверки.
+Пакет ESM: `engines.node >=22.19.0`, `engines.bun >=1.4.5`, `engines.deno >=2.9.8`. Минимальные требования Bun и Deno соответствуют последним локально проверенным версиям. На **Linux x64, Node.js 22.19.0, 24.23.0, 26.13.1 и Bun 1.4.5** проверены полный набор тестов, native Opus/DAVE и smoke-тест установленного пакета. На **Deno 2.9.8** проверен smoke-тест установленного пакета: экспорты, native Opus, RTP и PCM framing; полный набор тестов под Deno не запускался. Для этого smoke-теста нужны разрешения `--allow-read --allow-env --allow-ffi --allow-sys` и `--node-modules-dir=manual`. Другие платформы не проверены. Реальная Discord-сессия и слышимость требуют отдельной opt-in проверки.
 
 Внешний **FFmpeg с libopus обязателен только для WebRTC PCM bridge** (`ffmpeg` в PATH или `ffmpegPath`). Discord/runtime используют native `libopus-node` и `@snazzah/davey`, без FFmpeg. Доступность prebuilt native binaries зависит от платформы.
 
@@ -282,11 +282,13 @@ const track = metadata.get("track:1");
 
 ```sh
 node benchmarks/audio.ts
-BENCH_FRAMES=250 node benchmarks/audio.ts
+BENCH_FRAMES=250 BENCH_ROUNDS=3 node benchmarks/audio.ts
 node scripts/discord-smoke.ts
 ```
 
 Benchmark импортирует **`dist/index.js`**, сравнивает paced PCM→native Opus и готовые Opus packets на in-process sink. Выводит wall time, CPU user/system и загрузку одного ядра отдельно от снимков памяти, а также `monitorEventLoopDelay` (mean/p99/max в миллисекундах). Это не network throughput, peak memory или доказательство отсутствия утечек; GC, JIT и порядок прогонов влияют на результат.
+
+По умолчанию выполняются 3 раунда по 100 кадров для каждого сценария после прогрева по 25 кадров; порядок PCM/Opus чередуется. `BENCH_FRAMES` задаёт 1–30000 кадров, `BENCH_ROUNDS` — 1–20 раундов. Итоговая таблица показывает медианы CPU и времени обработки на кадр, загрузки одного ядра, wall time и event-loop p99. Создание и уничтожение runtime не входят в замер; создание PCM-кодека при первом `play()` входит. Счётчик выходных кадров проверяется после замера. Разность heap/RSS — не sampled B/op и не объём аллокаций.
 
 Smoke по умолчанию пропускается. Для реального подключения необходимо явно установить `VOICE_SMOKE=1` и все переменные:
 

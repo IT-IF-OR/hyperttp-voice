@@ -106,7 +106,7 @@ export async function* framePcm(
   const limit = chunkLimit(options.maxChunkBytes);
   const frameBytes = PCM_FRAME_SAMPLES * channels * 2;
   const iterator = audioIterator(source);
-  let frame = Buffer.alloc(frameBytes);
+  let frame: Buffer | undefined;
   let used = 0;
   let done = false;
   try {
@@ -122,21 +122,29 @@ export async function* framePcm(
       let offset = 0;
       while (offset < chunk.byteLength) {
         if (options.signal?.aborted) throw abortError(options.signal);
+        frame ??= Buffer.allocUnsafe(frameBytes);
         const length = Math.min(frameBytes - used, chunk.byteLength - offset);
-        frame.set(chunk.subarray(offset, offset + length), used);
+        frame.set(
+          offset === 0 && length === chunk.byteLength
+            ? chunk
+            : chunk.subarray(offset, offset + length),
+          used,
+        );
         used += length;
         offset += length;
         if (used === frameBytes) {
           yield frame;
-          frame = Buffer.alloc(frameBytes);
+          frame = undefined;
           used = 0;
         }
       }
     }
     if (used % (channels * 2) !== 0)
       throw new Error("PCM ends with a partial sample (interleaved sample frame)");
-    if (used) {
+    if (used && frame) {
       if (tail === "error") throw new Error("PCM ends with an incomplete 20ms frame");
+      // Full frames are overwritten completely; only a padded tail needs zeroing.
+      frame.fill(0, used);
       yield frame;
     }
   } finally {
