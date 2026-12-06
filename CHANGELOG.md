@@ -2,6 +2,12 @@
 
 All notable changes to @hyperttp/voice are documented here. Versions are listed in reverse chronological order.
 
+## [0.3.1]
+
+### Changed
+
+- Update `hyperttp` to `^0.8.1`.
+
 ## [0.3.0]
 
 ### Performance
