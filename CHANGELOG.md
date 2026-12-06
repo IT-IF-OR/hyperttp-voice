@@ -2,13 +2,19 @@
 
 All notable changes to @hyperttp/voice are documented here. Versions are listed in reverse chronological order.
 
-## [0.3.1]
+## [0.3.2] - 2026-12-06
+
+### Changed
+
+- Run Discord comparison typecheck after building the package, ensuring `dist/index.js` is available.
+
+## [0.3.1] - 2026-12-06
 
 ### Changed
 
 - Update `hyperttp` to `^0.8.1`.
 
-## [0.3.0]
+## [0.3.0] - 2026-12-06
 
 ### Performance
 

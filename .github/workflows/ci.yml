@@ -74,14 +74,14 @@ jobs:
       - name: Typecheck source and tests
         run: npm run typecheck
 
-      - name: Typecheck Discord comparison
-        run: npm run typecheck:compare
-
       - name: Run unit and integration tests with coverage
         run: npm test -- --coverage
 
       - name: Build package
         run: npm run build
+
+      - name: Typecheck Discord comparison
+        run: npm run typecheck:compare
 
       - name: Bundle browser entry without Node polyfills or externals
         run: >-

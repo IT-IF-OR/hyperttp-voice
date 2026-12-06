@@ -1,6 +1,6 @@
 {
   "name": "@hyperttp/voice",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Modular PCM/Opus audio runtime with Discord DAVE and Hyperttp WebRTC adapters",
   "license": "MIT",
   "author": "dirold2",
